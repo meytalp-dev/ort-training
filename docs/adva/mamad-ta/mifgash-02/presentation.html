@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מפגש 2 · Vids ו-AI Studio | לרני</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800&family=Varela+Round&display=swap" rel="stylesheet">
+<style>
+/* מפגש 2 · כיוון "מסך עם סיכות" + קו מסלול בראש השקף. צבעי ההשתלמות על רקע לילה להקרנה */
+:root{
+ --bg:#10222f; --bg2:#173246; --panel:#1d3a50; --line:#2f5a78; --ink:#eef6f9; --mut:#a9c3d1; --soft:#7fa3b6;
+ --cyan:#3cc6e0; --cy2:#8fe6f5; --pink:#e8619f; --pk2:#ff9ccb; --peach:#f5a985; --ok:#5fd39a;
+ --grad:linear-gradient(90deg,var(--peach),var(--pink),var(--cyan));
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1620;color:var(--ink);font-family:"Varela Round",Heebo,sans-serif}
+[dir=ltr]{unicode-bidi:isolate}
+#vp{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 120%,#1b3d55 0%,var(--bg) 60%);box-shadow:0 20px 80px -30px #000}
+/* רקע חי: רשת שזזה + שני אורות */
+#grid{position:absolute;inset:-80px;background-image:linear-gradient(rgba(143,230,245,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(143,230,245,.06) 1px,transparent 1px);
+ background-size:80px 80px;animation:drift 40s linear infinite;pointer-events:none}
+@keyframes drift{to{transform:translate(80px,80px)}}
+.orb{position:absolute;width:900px;height:900px;border-radius:50%;filter:blur(120px);opacity:.28;pointer-events:none;transition:transform 2.4s cubic-bezier(.6,0,.2,1)}
+#o1{background:var(--pink);right:-300px;top:-380px}
+#o2{background:var(--cyan);left:-320px;bottom:-420px}
+
+/* קו המסלול */
+#route{position:absolute;top:44px;right:150px;left:150px;height:60px;z-index:9;pointer-events:none}
+#route .rail{position:absolute;top:28px;right:0;left:0;height:6px;border-radius:9px;background:rgba(143,230,245,.15)}
+#route .fill{position:absolute;top:28px;right:0;height:6px;border-radius:9px;background:var(--grad);width:0;transition:width 1.2s cubic-bezier(.6,0,.2,1);box-shadow:0 0 18px rgba(232,97,159,.6)}
+#route .stop{position:absolute;top:31px;transform:translate(50%,-50%);display:flex;flex-direction:column;align-items:center}
+#route .stop i{width:26px;height:26px;border-radius:50%;background:var(--bg);border:5px solid #3a6680;transition:all .6s}
+#route .stop b{position:absolute;top:30px;white-space:nowrap;font-family:Rubik;font-weight:700;font-size:21px;color:var(--soft);transition:color .6s}
+#route .stop.done i{background:var(--cyan);border-color:var(--cyan)}
+#route .stop.now i{width:34px;height:34px;border-color:var(--pink);background:#fff;box-shadow:0 0 0 10px rgba(232,97,159,.22);animation:beat 1.8s ease-in-out infinite}
+#route .stop.now b{color:#fff}
+@keyframes beat{50%{box-shadow:0 0 0 18px rgba(232,97,159,0)}}
+#stage.noroute #route{opacity:0}
+#route{transition:opacity .6s}
+
+/* שקף */
+.s{position:absolute;inset:0;visibility:hidden;padding:150px 150px 90px}
+.s.on{visibility:visible}
+.s:not(.on) *{transition:none!important}
+.s.on .ent{animation:up .9s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--d,0)*.12s + .1s)}
+@keyframes up{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+.crumb{font-family:Rubik;font-weight:700;font-size:28px;color:var(--cy2);letter-spacing:.01em;margin-bottom:6px}
+.crumb em{font-style:normal;color:var(--soft);margin:0 10px}
+h2{margin:0 0 34px;font-family:Rubik;font-weight:800;font-size:76px;line-height:1.08}
+.grt{background:linear-gradient(90deg,var(--pk2),var(--cy2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.kbd{font-family:Consolas,"Courier New",monospace;direction:ltr;unicode-bidi:isolate;display:inline-block;background:#0d1d29;color:var(--cy2);border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:.88em;line-height:1.35}
+
+/* שער */
+.cover{display:flex;flex-direction:column;justify-content:center;padding-top:120px}
+.cover h1{margin:0;font-family:Rubik;font-weight:800;font-size:132px;line-height:1.02}
+.cover h1 span{display:inline-block}
+.s.on.cover h1 span{animation:wd 1s cubic-bezier(.2,.9,.25,1) both}
+@keyframes wd{from{opacity:0;transform:translateY(80px) rotate(4deg);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.cover .sub{font-size:40px;color:var(--mut);margin-top:26px}
+.tri{display:flex;gap:40px;margin-top:70px}
+.tri .t{flex:1;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:2px solid var(--line);border-radius:34px;padding:34px 38px;position:relative;overflow:hidden}
+.tri .t::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.14) 50%,transparent 60%);transform:translateX(120%)}
+.s.on .tri .t::after{animation:shine 2.6s ease-in-out 1.6s}
+@keyframes shine{to{transform:translateX(-120%)}}
+.tri .t b{display:block;font-family:Rubik;font-weight:800;font-size:52px;margin-bottom:6px}
+.tri .t span{font-size:32px;color:var(--mut)}
+.tri .t svg{width:62px;height:62px;stroke:var(--cy2);fill:none;stroke-width:1.6;margin-bottom:16px}
+.tri .t:nth-child(2) svg{stroke:var(--pk2)} .tri .t:nth-child(3) svg{stroke:var(--peach)}
+.logo{position:absolute;left:70px;bottom:44px;height:58px;background:#fff;border-radius:14px;padding:8px 16px;z-index:9}
+
+/* חלוקה לחלקים */
+.sec{display:flex;align-items:center;gap:90px}
+.sec .big{font-family:Rubik;font-weight:800;font-size:520px;line-height:.8;color:transparent;-webkit-text-stroke:5px rgba(143,230,245,.35)}
+.s.on.sec .big{animation:bigin 1.2s cubic-bezier(.2,.9,.25,1) both}
+@keyframes bigin{from{opacity:0;transform:scale(1.5);filter:blur(20px)}to{opacity:1;transform:none;filter:none}}
+.sec h2{font-size:120px;margin:0}
+.sec p{font-size:42px;color:var(--mut);margin:20px 0 0;max-width:900px;line-height:1.4}
+
+/* דפדפן עם סיכות */
+.lay{display:flex;gap:70px;align-items:flex-start}
+.browser{position:relative;flex:none;width:1060px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -40px #000,0 0 0 2px var(--line)}
+.s.on .browser{animation:zoom 1s cubic-bezier(.2,.9,.25,1) .15s both}
+@keyframes zoom{from{opacity:0;transform:perspective(1400px) rotateY(-14deg) translateX(-80px) scale(.92)}to{opacity:1;transform:none}}
+.browser .bar{height:46px;background:#e8edf2;display:flex;align-items:center;gap:10px;padding:0 18px;direction:ltr}
+.browser .bar i{width:13px;height:13px;border-radius:50%;background:#c5d0dc}
+.browser .bar i:first-child{background:#ff6b6b}.browser .bar i:nth-child(2){background:#ffcf5c}.browser .bar i:nth-child(3){background:#5fd39a}
+.browser .bar span{flex:1;height:28px;margin-left:16px;background:#fff;border-radius:14px;color:#5b6676;font-family:Heebo;font-size:17px;line-height:28px;padding:0 16px;text-align:left}
+.view{position:relative}
+.view img{display:block;width:100%}
+.view img.alt{position:absolute;inset:0;opacity:0;transition:opacity .8s}
+.view.swap img.alt{opacity:1}
+.spot{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;
+ background:radial-gradient(circle at var(--px,50%) var(--py,50%),transparent 0 70px,rgba(10,22,32,.55) 120px)}
+.spot.on{opacity:1}
+.pin{position:absolute;left:var(--x);top:var(--y);width:64px;height:64px;margin:-64px 0 0 -32px;opacity:0;z-index:3;pointer-events:none}
+.pin .p{position:absolute;inset:0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pink);box-shadow:0 10px 20px -6px rgba(0,0,0,.6)}
+.pin b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-family:Rubik;font-weight:800;font-size:30px;padding-bottom:6px}
+.pin::after{content:"";position:absolute;left:50%;top:100%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid var(--pink);opacity:0}
+.pin.in{animation:drop .7s cubic-bezier(.3,1.6,.5,1) both}
+.pin.in::after{animation:ring 1.8s ease-out .5s infinite}
+@keyframes drop{from{opacity:0;transform:translateY(-120px)}to{opacity:1;transform:none}}
+@keyframes ring{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(4)}}
+.pin.old .p{background:#7a8fa0}
+.legend{flex:1;list-style:none;margin:0;padding:0}
+.legend li{display:flex;gap:22px;align-items:flex-start;font-size:40px;line-height:1.3;margin-bottom:30px;opacity:.28;transform:translateX(-20px);transition:all .6s cubic-bezier(.2,.9,.25,1)}
+.legend li.in{opacity:1;transform:none}
+.legend li.past{opacity:.55}
+.legend li > i{flex:none;font-style:normal;width:58px;height:58px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-family:Rubik;font-weight:800;font-size:30px;margin-top:-2px}
+.legend li.past > i{background:#46657a}
+.legend small{display:block;font-size:28px;color:var(--mut);margin-top:4px}
+.browser.sm{width:820px}
+.browser.xs{width:640px}
+
+/* צעדים בלי צילום */
+.steps{list-style:none;margin:0;padding:0;max-width:1500px}
+.steps li{display:flex;gap:28px;align-items:center;font-size:48px;line-height:1.3;margin-bottom:36px;opacity:0;transform:translateY(30px);transition:all .7s cubic-bezier(.2,.9,.25,1)}
+.steps li.in{opacity:1;transform:none}
+.steps li > i{flex:none;font-style:normal;width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,var(--pink),var(--cyan));display:grid;place-items:center;font-family:Rubik;font-weight:800;font-size:40px;color:#fff;box-shadow:0 14px 30px -14px var(--pink)}
+
+/* טבלה */
+.go{width:100%;border-collapse:separate;border-spacing:0 16px;font-size:44px}
+.go td{padding:22px 34px;background:rgba(255,255,255,.05);opacity:0;transform:translateX(-60px);transition:all .7s cubic-bezier(.2,.9,.25,1)}
+.go td:first-child{border-radius:0 24px 24px 0}
+.go td:last-child{border-radius:24px 0 0 24px;font-family:Rubik;font-weight:800;color:var(--cy2);white-space:nowrap;width:1%}
+.go tr.in td{opacity:1;transform:none}
+.go tr.in td:last-child{transition-delay:.15s}
+
+/* כרטיסי דוגמאות */
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.ex > div{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:2px solid var(--line);border-radius:30px;padding:34px 40px}
+.s.on .ex > div{animation:flip .9s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--d)*.16s + .3s)}
+@keyframes flip{from{opacity:0;transform:perspective(1000px) rotateX(-70deg) translateY(40px)}to{opacity:1;transform:none}}
+.ex b{display:block;font-family:Rubik;font-weight:800;font-size:46px;margin-bottom:8px}
+.ex span{font-size:34px;color:var(--mut)}
+.who{display:inline-flex;gap:14px;align-items:center;font-family:Rubik;font-weight:700;font-size:30px;padding:8px 26px;border-radius:999px;margin-bottom:26px;background:rgba(232,97,159,.18);color:var(--pk2)}
+.who.cy{background:rgba(60,198,224,.16);color:var(--cy2)}
+
+/* אזהרה */
+.alert{display:flex;gap:34px;align-items:flex-start;background:rgba(245,169,133,.1);border:3px solid var(--peach);border-radius:34px;padding:40px 46px;font-size:46px;line-height:1.35;max-width:820px}
+.alert svg{flex:none;width:96px;height:96px;stroke:var(--peach);fill:none;stroke-width:1.8}
+.s.on .alert svg{animation:wob 1s ease-in-out 1.1s 2}
+@keyframes wob{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.alert b{color:var(--peach)}
+.note{font-size:34px;color:var(--mut);margin-top:30px;line-height:1.4}
+
+/* נוסחת בקשה */
+.formula{display:flex;flex-wrap:wrap;gap:22px;align-items:center;font-size:44px;margin-bottom:56px}
+.formula span{padding:18px 32px;border-radius:24px;border:3px solid var(--line);background:rgba(255,255,255,.05);opacity:0;transform:scale(.5);transition:all .6s cubic-bezier(.3,1.6,.5,1)}
+.formula span.in{opacity:1;transform:none}
+.formula span:nth-child(1){border-color:var(--pink)} .formula span:nth-child(2){border-color:var(--peach)} .formula span:nth-child(3){border-color:var(--cyan)} .formula span:nth-child(4){border-color:var(--cy2)} .formula span:nth-child(5){border-color:var(--ok)}
+.formula em{font-style:normal;color:var(--soft);font-size:56px;opacity:0;transition:opacity .4s}
+.formula em.in{opacity:1}
+.prompt{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:30px;line-height:1.55;background:#0d1d29;border:2px solid var(--line);border-radius:24px;padding:30px 36px;color:var(--cy2);opacity:0;transition:opacity .8s}
+.prompt.in{opacity:1}
+.prompt.rtlp{direction:rtl;text-align:right;font-family:Heebo,sans-serif;font-size:29px;line-height:1.5;padding:24px 34px}
+
+/* בתשלום */
+.paid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px}
+.paid > div{border:2px solid var(--line);border-radius:30px;padding:34px;background:rgba(255,255,255,.04);position:relative}
+.s.on .paid > div{animation:up .8s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--d)*.18s + .2s)}
+.paid .no{font-family:Rubik;font-weight:800;font-size:44px;position:relative;display:inline-block;color:var(--mut)}
+.paid .no::after{content:"";position:absolute;right:-6px;left:-6px;top:52%;height:6px;background:var(--peach);border-radius:4px;transform:scaleX(0);transform-origin:right;transition:transform .7s}
+.s.on .paid .no::after{transform:scaleX(1);transition-delay:1.2s}
+.paid .yes{margin-top:22px;font-size:36px;line-height:1.35}
+.paid .yes b{color:var(--ok)}
+
+/* משימה */
+.task{display:flex;gap:80px;align-items:center}
+.qrbox{flex:none;background:#fff;border-radius:40px;padding:34px;text-align:center;color:#1f2a37;box-shadow:0 0 80px -10px rgba(60,198,224,.5)}
+.qrbox .qr{width:340px;height:340px;display:grid;place-items:center;margin:0 auto}
+.qr img,.qr canvas{width:340px!important;height:340px!important;display:block}
+.qr .fb{font-family:Rubik;font-weight:800;font-size:30px;word-break:break-all;color:#234a63}
+.qrbox .u{font-family:Rubik;font-weight:800;font-size:24px;margin-top:14px;direction:ltr}
+
+/* מי בתחביב שלי (מועבר ממפגש 1, בצבעי לילה) */
+.qrcard{position:absolute;left:90px;top:250px;bottom:110px;width:430px;background:#fff;color:#1f2a37;border:4px solid var(--cy2);border-radius:44px;z-index:2;
+ display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px 22px;box-shadow:0 0 60px -10px rgba(60,198,224,.45)}
+.qrcard .how2{font-family:Rubik;font-weight:700;font-size:30px;color:#5b6676}
+.qrcard .qr,.qrcard .qr img,.qrcard .qr canvas{width:250px!important;height:250px!important}
+.qrcard .url{font-family:Rubik;font-weight:800;font-size:21px;white-space:nowrap;direction:ltr}
+.hsteps{list-style:none;margin:6px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:10px}
+.hsteps li{display:flex;gap:12px;align-items:flex-start;font-family:Rubik;font-weight:700;font-size:23px;line-height:1.3}
+.hsteps i{flex:none;font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--cyan));color:#fff;font-weight:800;font-size:20px}
+.qrcard .count{font-family:Rubik;font-weight:800;font-size:42px;color:#c43f7f;margin-top:auto}
+.qrcard .demo{font-size:22px;color:#5b6676;background:#fde4d6;border-radius:999px;padding:2px 16px;display:none}
+.isdemo .qrcard .demo{display:inline-block}
+.hboard{position:absolute;right:150px;left:580px;top:250px;bottom:110px;z-index:2}
+.hboard svg.hlines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
+.hlines path{fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round;opacity:.9}
+.hlines path.nw{stroke-dasharray:1;stroke-dashoffset:1;animation:grow 1.4s cubic-bezier(.5,.1,.3,1) forwards}
+@keyframes grow{to{stroke-dashoffset:0}}
+.hcards{position:absolute;inset:0;z-index:2}
+.hcard{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(4px*var(--f,1));
+ background:#fff;border:3px solid var(--line);border-radius:26px;padding:10px 14px;box-shadow:0 14px 30px -14px #000;transition:left .8s cubic-bezier(.6,0,.2,1),top .8s cubic-bezier(.6,0,.2,1),width .8s,height .8s}
+.hcard.nw{animation:pop .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%)}}
+.hcard b{font-family:Rubik;font-weight:800;font-size:calc(34px*var(--f,1));line-height:1.1;color:#1f2a37}
+.hcard .hh{font-family:Rubik;font-weight:700;font-size:calc(27px*var(--f,1));line-height:1.15;color:#c43f7f}
+.hcard .hd{font-family:Heebo;font-weight:500;font-size:calc(20px*var(--f,1));line-height:1.25;color:#5b6676;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcard.m{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(60,198,224,.3),0 0 34px 4px rgba(60,198,224,.45)}
+.hfeed{position:absolute;left:0;right:0;bottom:0;height:118px;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.hfeed div{font-family:Rubik;font-weight:600;font-size:24px;line-height:1.25;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75}
+.hfeed div b{color:#fff;font-weight:800}
+.hfeed div:last-child{opacity:1;color:var(--pk2);font-size:28px}
+.hlab{position:absolute;z-index:3;transform:translate(-50%,-50%);max-width:260px;background:#fff;color:#1f2a37;border:3px solid var(--pink);border-radius:18px;padding:5px 12px;
+ font-family:Rubik;font-weight:700;font-size:21px;line-height:1.2;text-align:center;transition:opacity .6s}
+.hlab.nw{animation:pop .7s cubic-bezier(.3,1.5,.5,1) 1.1s both}
+.hlab.old{opacity:0}
+.wstat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;font-family:Rubik;font-weight:700;font-size:40px;color:var(--mut)}
+.wstat i{width:18px;height:18px;border-radius:50%;background:var(--cy2);box-shadow:0 0 14px 3px rgba(60,198,224,.6);animation:pls 1.6s ease-in-out infinite}
+@keyframes pls{50%{transform:scale(.5);opacity:.5}}
+.hboard.has .wstat{display:none}
+
+/* עכשיו אתם: צעדים + שעון */
+.steps small.sm2{display:block;font-size:32px;color:var(--mut);margin-top:4px}
+.dlay{display:flex;gap:90px;align-items:center;justify-content:space-between}
+.dlay .steps{flex:1}
+.timer{flex:none;width:400px;height:400px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+ background:conic-gradient(var(--pink) calc(var(--p,1)*360deg),rgba(143,230,245,.12) 0);box-shadow:0 0 80px -20px rgba(232,97,159,.6);cursor:pointer}
+.timer::before{content:"";position:absolute;inset:22px;border-radius:50%;background:var(--bg)}
+.timer b,.timer span{position:relative}
+.timer b{font-family:Rubik;font-weight:800;font-size:100px;line-height:1;direction:ltr}
+.timer span{font-family:Rubik;font-weight:700;font-size:34px;color:var(--mut);margin-top:10px}
+.timer.paused b{opacity:.45}
+.timer.end{animation:tend 1.4s ease-in-out infinite}
+@keyframes tend{50%{box-shadow:0 0 0 26px rgba(232,97,159,.18),0 0 80px -20px rgba(232,97,159,.6)}}
+.chips{display:flex;flex-wrap:wrap;gap:18px;margin-top:40px}
+.chips span{font-family:Rubik;font-weight:700;font-size:30px;padding:12px 28px;border-radius:999px;background:rgba(60,198,224,.14);color:var(--cy2);border:2px solid rgba(60,198,224,.35)}
+.doit h2{font-size:70px}
+
+/* פקדים */
+#ctl{position:fixed;left:18px;bottom:16px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:20}
+#ctl.show{opacity:1}
+#ctl button{width:48px;height:48px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+#num{position:absolute;right:150px;bottom:40px;font-family:Rubik;font-size:22px;color:var(--soft);z-index:9;direction:ltr}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="vp"><div id="stage">
+ <div id="grid"></div><div class="orb" id="o1"></div><div class="orb" id="o2"></div>
+ <div id="route" aria-hidden="true"><div class="rail"></div><div class="fill"></div></div>
+ <img class="logo" src="../learni-logo.png" alt="לרני">
+ <div id="num"></div>
+
+ <!-- 1 · שער -->
+ <section class="s cover" data-sec="0" data-title="שער">
+  <h1><span style="animation-delay:.1s">שני</span> <span style="animation-delay:.25s">כלים</span> <span class="grt" style="animation-delay:.45s">בחינם</span></h1>
+  <div class="sub ent" style="--d:5">בחשבון משרד החינוך שכבר יש לכם · מפגש 2 · מראים, ועושים ביחד</div>
+  <div class="tri">
+   <div class="t ent" style="--d:7"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg><b>Vids</b><span>סרטון AI לפתיחת שיעור</span></div>
+   <div class="t ent" style="--d:8"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m9 10-2 2 2 2M15 10l2 2-2 2"/></svg><b>AI Studio</b><span>משחק תרגול לכיתה</span></div>
+  </div>
+ </section>
+
+ <!-- 2 · איך עובדים היום -->
+ <section class="s" data-sec="0" data-title="איך עובדים היום">
+  <div class="crumb ent">פתיחה</div>
+  <h2 class="ent" style="--d:1">איך עובדים <span class="grt">היום</span></h2>
+  <div class="task">
+   <div class="qrbox ent" style="--d:2"><div class="qr" data-url="https://lerani.co.il/adva/mamad-ta/mifgash-02/melave.html"></div><div class="u">lerani.co.il/adva/mamad-ta/mifgash-02/melave.html</div></div>
+   <ol class="steps" style="max-width:none">
+    <li class="in"><i>1</i><span>על המסך: צעד אחד<small class="sm2">ומיד עושים אותו במחשב</small></span></li>
+    <li class="in"><i>2</i><span>לבד או בזוגות<small class="sm2">מי שמסתדר, עוזר למי שלידו</small></span></li>
+    <li class="in"><i>3</i><span>בדף המלווה: כל הצעדים<small class="sm2">טקסטים להעתקה, צילומים ותקלות נפוצות</small></span></li>
+    <li class="in"><i>4</i><span>נתקעתם? מרימים יד</span></li>
+   </ol>
+  </div>
+ </section>
+
+ <!-- 3 · לאן הולכים -->
+ <section class="s" data-sec="0" data-title="לאן הולכים" data-steps="4">
+  <div class="crumb ent">פתיחה</div>
+  <h2 class="ent" style="--d:1">רוצים… <span class="grt">לאן הולכים?</span></h2>
+  <table class="go">
+   <tr data-k="0"><td>סרטון קצר לפתיחת שיעור</td><td>Vids</td></tr>
+   <tr data-k="1"><td>משחק תרגול או סימולציה</td><td>AI Studio</td></tr>
+   <tr data-k="2"><td>משחק + תוצאות למורה</td><td>AI Studio</td></tr>
+   <tr data-k="3"><td>שאלון לצוות + דשבורד</td><td>AI Studio</td></tr>
+  </table>
+ </section>
+
+ <!-- 4 · עכשיו אתם: חשבון -->
+ <section class="s doit" data-sec="0" data-title="עכשיו אתם: החשבון הנכון" data-min="3">
+  <div class="crumb ent">פתיחה<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">קודם כל: <span class="grt">החשבון הנכון</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i>מתחברים לחשבון משרד החינוך</li>
+    <li class="in"><i>2</i>בודקים בעיגול עם האות, בפינה</li>
+    <li class="in"><i>3</i>פותחים <span class="kbd">vids.google.com</span></li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>3:00</b><span>כולם בפנים?</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>מבקשים תשלום? זה החשבון הפרטי</span><span>בדף המלווה: צעד 1</span></div>
+ </section>
+
+ <!-- Vids -->
+ <section class="s sec" data-sec="1" data-title="Vids">
+  <div class="big">1</div><div><h2 class="ent">Vids</h2><p class="ent" style="--d:2">סרטון AI מציאותי, בחינם בחשבון משרד החינוך. קטעים של 10 שניות.</p></div>
+ </section>
+ <section class="s" data-sec="1" data-title="יוצרים קטע" data-steps="3">
+  <div class="crumb ent">Vids<em>›</em>קטע וידאו</div>
+  <h2 class="ent" style="--d:1">יוצרים קטע וידאו</h2>
+  <div class="lay">
+   <div class="browser xs"><div class="bar"><i></i><i></i><i></i><span>vids.google.com</span></div>
+    <div class="view"><img src="img/vids-panel.jpg" alt="קטע וידאו מבוסס AI ב-Vids">
+     <div class="spot"></div>
+     <div class="pin" data-k="0" style="--x:86%;--y:51%"><span class="p"></span><b>1</b></div>
+     <div class="pin" data-k="1" style="--x:50%;--y:63%"><span class="p"></span><b>2</b></div>
+     <div class="pin" data-k="2" style="--x:9.5%;--y:96%"><span class="p"></span><b>3</b></div></div></div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span>סרטון AI › יצירה</span></li>
+    <li data-k="1"><i>2</i><span>מתארים את הקטע</span></li>
+    <li data-k="2"><i>3</i><span>חץ, ומחכים דקה-שתיים</span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s" data-sec="1" data-title="בקשה טובה" data-steps="6">
+  <div class="crumb ent">Vids<em>›</em>בקשה טובה</div>
+  <h2 class="ent" style="--d:1">בקשה טובה</h2>
+  <div class="formula"><span data-k="0">מי</span><em data-k="1">+</em><span data-k="1">איפה</span><em data-k="2">+</em><span data-k="2">מה קורה</span><em data-k="3">+</em><span data-k="3">תאורה ומצלמה</span><em data-k="4">+</em><span data-k="4">בלי טקסט</span></div>
+  <div class="prompt" data-k="5">Realistic cinematic close-up: hands of a teenage pastry student in a white chef jacket kneading butter dough on a floured steel table. Soft warm light, slow camera movement. No text on screen.</div>
+ </section>
+ <section class="s" data-sec="1" data-title="מתכננים ב-Canvas" data-steps="4">
+  <div class="crumb ent">Vids<em>›</em>לפני שיוצרים</div>
+  <h2 class="ent" style="--d:1">מתכננים את הסרטון ב-<span class="grt">Gemini Canvas</span></h2>
+  <ol class="steps" style="margin-bottom:10px">
+   <li data-k="0" style="margin-bottom:22px"><i>1</i><span><span class="kbd">gemini.google.com</span> › מסמנים <span class="kbd">Canvas</span></span></li>
+   <li data-k="1" style="margin-bottom:22px"><i>2</i>מדביקים את הבקשה מהדף המלווה</li>
+   <li data-k="2" style="margin-bottom:22px"><i>3</i><span>עונים ל-3 שאלות ← מקבלים לוח סצנות<small class="sm2">ולכל סצנה בקשה מוכנה ל-Vids, עם כפתור העתקה</small></span></li>
+  </ol>
+  <div class="prompt rtlp" data-k="3">אני מורה ל[מקצוע]. אני רוצה סרטון פתיחה של 20 שניות ב-Google Vids לשיעור על [נושא], לתלמידי [כיתה]. קודם שאל אותי 3 שאלות קצרות על מטרת הסרטון. אחר כך בנה לי ב-Canvas לוח תכנון: 2 סצנות של 10 שניות. לכל סצנה: מה רואים, מי, איפה, תאורה ותנועת מצלמה, וכתובית קצרה בעברית. מתחת לכל סצנה: בקשה מוכנה באנגלית ל-Vids, בלי טקסט בתוך הסרטון, עם כפתור העתקה. הכול בעברית, מימין לשמאל.</div>
+ </section>
+ <section class="s" data-sec="1" data-title="הוספה" data-steps="2">
+  <div class="crumb ent">Vids<em>›</em>שימו לב</div>
+  <h2 class="ent" style="--d:1">לוחצים "הוספה"</h2>
+  <div class="lay">
+   <div class="browser sm"><div class="view"><img src="img/vids-clip.jpg" alt="קטע מוכן ב-Vids">
+    <div class="spot"></div>
+    <div class="pin" data-k="0" style="--x:83%;--y:82%"><span class="p"></span><b>1</b></div>
+    <div class="pin" data-k="1" style="--x:22%;--y:82%"><span class="p"></span><b>+</b></div></div></div>
+   <div style="flex:1">
+    <div class="alert ent" style="--d:3"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".7"/></svg><div><b>בלי "הוספה" הקטע נמחק</b> כשסוגרים את הכרטיסייה.</div></div>
+    <div class="note">רוצים איכות גבוהה? "הגדלת רזולוציה" ל-1080p.<br>קטע נוסף: פלוס בציר הזמן ← בוחרים את הסצנה הריקה ← "הוספה".</div>
+   </div>
+  </div>
+ </section>
+ <section class="s doit" data-sec="1" data-title="עכשיו אתם: קטע ראשון" data-min="7">
+  <div class="crumb ent">Vids<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">עכשיו אתם: <span class="grt">קטע ראשון</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i>סרטון AI › יצירה</li>
+    <li class="in"><i>2</i><span>מתכננים ב-Canvas, ומעתיקים בקשה לסצנה 1<small class="sm2">הבקשה לתכנון: בדף המלווה</small></span></li>
+    <li class="in"><i>3</i>חץ, מחכים, ולוחצים "הוספה"</li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>7:00</b><span>דקות</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>לבד או בזוגות</span><span>שתי לשוניות: Gemini ו-Vids</span><span>בדף המלווה: צעדים 2–3</span></div>
+ </section>
+ <section class="s" data-sec="1" data-title="כתוביות" data-steps="3">
+  <div class="crumb ent">Vids<em>›</em>כתוביות בעברית</div>
+  <h2 class="ent" style="--d:1">כתוביות בעברית</h2>
+  <div class="lay">
+   <div class="browser"><div class="bar"><i></i><i></i><i></i><span>vids.google.com</span></div>
+    <div class="view"><img src="img/textbox.jpg" alt="תיבת טקסט ב-Vids">
+     <div class="spot"></div>
+     <div class="pin" data-k="0" style="--x:69%;--y:39%"><span class="p"></span><b>1</b></div>
+     <div class="pin" data-k="1" style="--x:38%;--y:9%"><span class="p"></span><b>2</b></div></div></div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span>הוספה › תיבת טקסט<small>ברבע התחתון</small></span></li>
+    <li data-k="1"><i>2</i><span>מסמנים, ⋮ › צבע הכתב</span></li>
+    <li data-k="2"><i>3</i><span>קריינות AI? אין עברית<small>מקליטים בעצמכם</small></span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s" data-sec="1" data-title="הורדה" data-steps="3">
+  <div class="crumb ent">Vids<em>›</em>הורדה</div>
+  <h2 class="ent" style="--d:1">מורידים כ-MP4</h2>
+  <ol class="steps">
+   <li data-k="0"><i>1</i>קובץ</li>
+   <li data-k="1"><i>2</i>הורדה</li>
+   <li data-k="2"><i>3</i>MP4. ההורדה יצאה ריקה? הקטע לא נוסף</li>
+  </ol>
+ </section>
+ <section class="s doit" data-sec="1" data-title="עכשיו אתם: סרטון פתיחה" data-min="10">
+  <div class="crumb ent">Vids<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">עכשיו אתם: <span class="grt">סרטון פתיחה לשיעור</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i>מוסיפים קטע שני: פלוס › סצנה ריקה</li>
+    <li class="in"><i>2</i>כותבים כתובית אחת בעברית</li>
+    <li class="in"><i>3</i>קובץ › הורדה › MP4</li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>10:00</b><span>דקות</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>סיימתם? עוזרים למי שלידכם</span><span>בדף המלווה: צעדים 4–5</span></div>
+ </section>
+
+ <!-- AI Studio -->
+ <section class="s sec" data-sec="2" data-title="AI Studio">
+  <div class="big">2</div><div><h2 class="ent">AI Studio</h2><p class="ent" style="--d:2">בונים כלי במילים: משחק תרגול, סימולציה, שאלון. בלי לכתוב קוד.</p></div>
+ </section>
+ <section class="s" data-sec="2" data-title="AI Studio לצוות">
+  <div class="who cy ent">AI Studio · בונים כלי</div>
+  <h2 class="ent" style="--d:1">לכיתה</h2>
+  <div class="ex"><div style="--d:0"><b>משחק תרגול</b><span>מושגים מהמקצוע שלכם</span></div><div style="--d:1"><b>סימולציה מקצועית</b><span>מהמגמה שלכם</span></div>
+   <div style="--d:2"><b>כרטיסיות חזרה</b><span>מושג והסבר, "יודע / לא יודע"</span></div><div style="--d:3"><b>חידון כיתתי חי</b><span>כל הכיתה עונה מהטלפון</span></div></div>
+ </section>
+ <section class="s" data-sec="2" data-title="AI Studio למנהלת">
+  <div class="who cy ent">AI Studio · בונים כלי</div>
+  <h2 class="ent" style="--d:1">לצוות ולהנהלה</h2>
+  <div class="ex"><div style="--d:0"><b>שאלון לצוות + דשבורד</b><span>כל התשובות במקום אחד</span></div><div style="--d:1"><b>לוח משימות</b><span>מי אחראי ומה הסטטוס</span></div>
+   <div style="--d:2"><b>טופס בקשות</b><span>ציוד, החלפת שיעור, עם מעקב</span></div><div style="--d:3"><b>מסך תשובות חי</b><span>לישיבת צוות</span></div></div>
+ </section>
+ <section class="s" data-sec="2" data-title="אפליקציה ראשונה" data-steps="4">
+  <div class="crumb ent">AI Studio<em>›</em>אפליקציה ראשונה</div>
+  <h2 class="ent" style="--d:1">בונים אפליקציה ראשונה</h2>
+  <div class="lay">
+   <div class="browser"><div class="bar"><i></i><i></i><i></i><span>aistudio.google.com</span></div>
+    <div class="view" data-swap="3"><img src="img/newapp.jpg" alt="המסך New app ב-AI Studio"><img class="alt" src="img/game.jpg" alt="משחק זיכרון שנבנה ב-AI Studio">
+     <div class="spot"></div>
+     <div class="pin" data-k="0" style="--x:7%;--y:48%"><span class="p"></span><b>1</b></div>
+     <div class="pin" data-k="1" style="--x:69%;--y:75%"><span class="p"></span><b>2</b></div>
+     <div class="pin" data-k="2" style="--x:45%;--y:58%"><span class="p"></span><b>3</b></div>
+     <div class="pin" data-k="3" style="--x:64%;--y:42%"><span class="p"></span><b>4</b></div>
+    </div></div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span><span class="kbd">New app</span></span></li>
+    <li data-k="1"><i>2</i><span>מצב <span class="kbd">PLAN</span><small>הוא מציג תוכנית לפני שבונה</small></span></li>
+    <li data-k="2"><i>3</i><span>מדביקים את הבקשה<small>מהדף המלווה</small></span></li>
+    <li data-k="3"><i>4</i><span>אחרי כ-2 דקות: המשחק</span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s" data-sec="2" data-title="שלושה מצבים" data-steps="3">
+  <div class="crumb ent">AI Studio<em>›</em>בחירת מצב</div>
+  <h2 class="ent" style="--d:1">DEFAULT · PLAN · MAX</h2>
+  <table class="go">
+   <tr data-k="0"><td>שינוי קטן: צבע, גודל, טקסט</td><td>DEFAULT</td></tr>
+   <tr data-k="1"><td>בקשה ראשונה של אפליקציה</td><td>PLAN</td></tr>
+   <tr data-k="2"><td>נתקעתם אחרי כמה ניסיונות</td><td>MAX</td></tr>
+  </table>
+ </section>
+ <section class="s doit" data-sec="2" data-title="עכשיו אתם: משחק ראשון" data-min="10">
+  <div class="crumb ent">AI Studio<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">עכשיו אתם: <span class="grt">משחק ראשון</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i><span><span class="kbd">aistudio.google.com</span> › <span class="kbd">New app</span> › <span class="kbd">PLAN</span></span></li>
+    <li class="in"><i>2</i><span>מדביקים את משחק הזיכרון<small class="sm2">ומחליפים ב-6 מושגים מהמקצוע שלכם</small></span></li>
+    <li class="in"><i>3</i>עונים לשאלות, מאשרים, ומחכים</li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>10:00</b><span>דקות</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>בזמן שהוא בונה: ממשיכים לשקף הבא</span><span>בדף המלווה: צעד 6</span></div>
+ </section>
+ <section class="s" data-sec="2" data-title="משנים וחוזרים אחורה" data-steps="2">
+  <div class="crumb ent">AI Studio<em>›</em>משנים במילים</div>
+  <h2 class="ent" style="--d:1">משנים במילים, חוזרים אחורה</h2>
+  <div class="lay">
+   <div class="browser sm"><div class="bar"><i></i><i></i><i></i><span>aistudio.google.com</span></div>
+    <div class="view"><img src="img/checkpoint.jpg" alt="Checkpoint ו-Restore בשיחה">
+     <div class="spot"></div>
+     <div class="pin" data-k="0" style="--x:20%;--y:12%"><span class="p"></span><b>1</b></div>
+     <div class="pin" data-k="1" style="--x:84%;--y:12%"><span class="p"></span><b>2</b></div>
+    </div></div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span>כל שינוי = נקודת שמירה<small>Checkpoint</small></span></li>
+    <li data-k="1"><i>2</i><span>התקלקל? <span class="kbd">Restore</span><small>חוזרים לגרסה שעבדה</small></span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s doit" data-sec="2" data-title="עכשיו אתם: שינוי אחד" data-min="5">
+  <div class="crumb ent">AI Studio<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">עכשיו אתם: <span class="grt">שינוי אחד</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i>חוזרים למצב <span class="kbd">DEFAULT</span></li>
+    <li class="in"><i>2</i><span>כותבים שינוי אחד במילים<small class="sm2">למשל: "הוסף מסך פתיחה עם שם המשחק"</small></span></li>
+    <li class="in"><i>3</i>לא אהבתם? <span class="kbd">Restore</span></li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>5:00</b><span>דקות</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>שינוי אחד בכל פעם</span><span>בדף המלווה: צעד 7</span></div>
+ </section>
+ <section class="s" data-sec="2" data-title="משתפים" data-steps="3">
+  <div class="crumb ent">AI Studio<em>›</em>משתפים עם התלמידים</div>
+  <h2 class="ent" style="--d:1">משתפים <span class="grt">ולא מפרסמים</span></h2>
+  <div class="lay">
+   <div style="display:flex;flex-direction:column;gap:26px;flex:none">
+    <div class="browser sm"><div class="view"><img src="img/share-top.jpg" alt="חלון Share">
+     <div class="pin" data-k="0" style="--x:24%;--y:30%"><span class="p"></span><b>1</b></div>
+     <div class="pin" data-k="1" style="--x:34%;--y:88%"><span class="p"></span><b>2</b></div></div></div>
+    <div class="browser sm"><div class="view"><img src="img/share-set.jpg" alt="ההגדרות בחלון Share">
+     <div class="pin" data-k="2" style="--x:94%;--y:55%"><span class="p"></span><b>3</b></div></div></div>
+   </div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span class="kbd">Share</span></li>
+    <li data-k="1"><i>2</i><span class="kbd">Public</span></li>
+    <li data-k="2"><i>3</i><span><span class="kbd">Default to fullscreen</span><small>רק המשחק, בלי הממשק</small></span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s" data-sec="2" data-title="לא Publish">
+  <div class="crumb ent">AI Studio<em>›</em>שימו לב</div>
+  <h2 class="ent" style="--d:1">Publish מבקש תשלום</h2>
+  <div class="lay">
+   <div class="alert ent" style="--d:2"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".7"/></svg>
+    <div><b>לא לוחצים על <span class="kbd">Set up billing</span></b><br>משתפים ב-<span class="kbd">Share</span>, וזה בחינם</div></div>
+   <div class="browser xs" style="width:470px"><div class="view"><img src="img/billing.jpg" alt="Publish מבקש להגדיר תשלום">
+    <div class="pin in" style="--x:48%;--y:97%"><span class="p"></span><b>!</b></div></div></div>
+  </div>
+ </section>
+ <section class="s" data-sec="2" data-title="מה התלמיד רואה" data-steps="3">
+  <div class="crumb ent">AI Studio<em>›</em>מה התלמיד רואה</div>
+  <h2 class="ent" style="--d:1">מה התלמיד רואה</h2>
+  <div class="lay">
+   <div class="browser"><div class="bar"><i></i><i></i><i></i><span>aistudio.google.com/apps/…</span></div>
+    <div class="view"><img src="img/shared-view.jpg" alt="המשחק אצל התלמיד">
+     <div class="spot"></div>
+     <div class="pin" data-k="2" style="--x:83%;--y:6%"><span class="p"></span><b>3</b></div></div></div>
+   <ol class="legend">
+    <li data-k="0"><i>1</i><span>מתחבר עם חשבון גוגל</span></li>
+    <li data-k="1"><i>2</i><span>"פותח על ידי מפתח אחר"<small>תקין. לוחצים Continue</small></span></li>
+    <li data-k="2"><i>3</i><span>משחק<small>Remix = עותק שאפשר לשנות</small></span></li>
+   </ol>
+  </div>
+ </section>
+ <section class="s doit" data-sec="2" data-title="עכשיו אתם: משתפים" data-min="5">
+  <div class="crumb ent">AI Studio<em>›</em>עכשיו אתם</div>
+  <h2 class="ent" style="--d:1">עכשיו אתם: <span class="grt">משחקים אחד אצל השני</span></h2>
+  <div class="dlay">
+   <ol class="steps">
+    <li class="in"><i>1</i><span><span class="kbd">Share</span> › <span class="kbd">Public</span> › מעתיקים את הקישור</span></li>
+    <li class="in"><i>2</i>שולחים למי שיושב לידכם</li>
+    <li class="in"><i>3</i>משחקים במשחק שלו, ואומרים לו מה לשפר</li>
+   </ol>
+   <div class="timer ent" style="--d:2"><b>5:00</b><span>דקות</span></div>
+  </div>
+  <div class="chips ent" style="--d:4"><span>בדף המלווה: צעד 8</span></div>
+ </section>
+ <section class="s" data-sec="2" data-title="בונוס">
+  <div class="crumb ent">AI Studio<em>›</em>בונוס, להמשך בבית</div>
+  <h2 class="ent" style="--d:1">רוצים <span class="grt">יותר?</span></h2>
+  <div class="ex"><div style="--d:0"><b>משחק עם תוצאות למורה</b><span>מי שיחק, כמה צעדים, ממוצע כיתתי · צעד 9</span></div><div style="--d:1"><b>מסך תשובות חי</b><span>כמו מנטימטר, משלנו · צעד 9</span></div></div>
+  <div class="note ent" style="--d:4">הכול בדף המלווה בצעד 9, עם הוראות מוכנות להדבקה. הגדרה חד-פעמית של Firebase, פעם אחת בלבד.</div>
+ </section>
+
+ <!-- סיום -->
+ <section class="s" data-sec="3" data-title="מה בתשלום">
+  <div class="crumb ent">סיום</div>
+  <h2 class="ent" style="--d:1">מה בתשלום, ומה במקום</h2>
+  <div class="paid" style="grid-template-columns:1fr 1fr">
+   <div style="--d:0"><span class="no">Publish</span><div class="yes">במקום: <b>Share › Public</b></div></div>
+   <div style="--d:1"><span class="no">וידאו ב-AI Studio</span><div class="yes">במקום: <b>Vids</b></div></div>
+  </div>
+  <div class="note ent" style="--d:6">לא מגדירים אמצעי תשלום בחשבון משרד החינוך.</div>
+ </section>
+ <section class="s" data-sec="3" data-title="פרטיות">
+  <div class="crumb ent">סיום</div>
+  <h2 class="ent" style="--d:1">כלל אחד לפרטיות</h2>
+  <div class="alert ent" style="--d:2;max-width:1500px"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+   <div>עובדים מחשבון משרד החינוך.<br>במשחקים: <b>שם פרטי ואות</b>, לא שם מלא.<br>בלי תעודות זהות ובלי מידע רגיש על תלמידים.</div></div>
+ </section>
+ <section class="s" data-sec="3" data-title="מראים מה בנינו">
+  <div class="crumb ent">סיום</div>
+  <h2 class="ent" style="--d:1">מראים <span class="grt">מה בנינו</span></h2>
+  <ol class="steps" style="max-width:none">
+   <li class="in"><i>1</i>2–3 מתנדבים, על המסך הגדול</li>
+   <li class="in"><i>2</i><span>סרטון או משחק<small class="sm2">מה בניתם, ובאיזה שיעור תשתמשו בו</small></span></li>
+   <li class="in"><i>3</i><span>המשימה עד המפגש הבא<small class="sm2">פעילות אחת עם תלמידים, בעזרת מה שבניתם</small></span></li>
+  </ol>
+ </section>
+ <section class="s" data-sec="3" data-title="משוב">
+  <div class="crumb ent">סיום</div>
+  <h2 class="ent" style="--d:1">דקה <span class="grt">למשוב</span></h2>
+  <div class="task">
+   <div class="qrbox ent" style="--d:2"><div class="qr" data-url="https://lerani.co.il/adva/mamad-ta/mashov-02.html"></div><div class="u">lerani.co.il/adva/mamad-ta/mashov-02.html</div></div>
+   <ol class="steps" style="max-width:none">
+    <li class="in"><i>1</i>סורקים</li>
+    <li class="in"><i>2</i>בלי שם, דקה אחת</li>
+    <li class="in"><i>3</i>תודה!</li>
+   </ol>
+  </div>
+ </section>
+</div></div>
+<div id="ctl"><button id="bPrev" type="button" aria-label="הקודם">›</button><button id="bNext" type="button" aria-label="הבא">‹</button><button id="bFull" type="button" aria-label="מסך מלא">⤢</button></div>
+
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var stage=$('#stage'),slides=$$('.s'),N=slides.length,cur=0,step=0,dir=1;
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate(-50%,-50%) scale('+k+')'}
+addEventListener('resize',fit);fit();
+
+/* קו המסלול */
+var SECS=['פתיחה','Vids','AI Studio','סיום'],route=$('#route'),stops=[];
+SECS.forEach(function(t,i){var d=document.createElement('div');d.className='stop';d.style.right=(i/(SECS.length-1)*100)+'%';d.innerHTML='<i></i><b></b>';$('b',d).textContent=t;route.appendChild(d);stops.push(d)});
+function setRoute(sec){var span=0,cnt=0;slides.forEach(function(x){});
+ var inSec=slides.filter(function(x){return +x.dataset.sec===sec}),pos=inSec.indexOf(slides[cur]),frac=inSec.length>1?pos/(inSec.length-1):1;
+ var w=sec<SECS.length-1?(sec+frac)/(SECS.length-1)*100:100;$('.fill',route).style.width=w+'%';
+ stops.forEach(function(st,i){st.classList.toggle('done',i<sec);st.classList.toggle('now',i===sec)})}
+
+/* צעדים: data-k נחשף לפי הצעד; סיכה פעילה = זרקור */
+function applyStep(s,k){
+ $$('[data-k]',s).forEach(function(e){var n=+e.dataset.k;e.classList.toggle('in',n<=k);e.classList.toggle('past',n<k&&e.tagName==='LI');if(e.classList.contains('pin'))e.classList.toggle('old',n<k)});
+ $$('.view',s).forEach(function(v){var sw=v.dataset.swap;if(sw!=null)v.classList.toggle('swap',k>=+sw);
+  var sp=$('.spot',v),p=$$('.pin',v).filter(function(x){return +x.dataset.k===k})[0];
+  if(sp){if(p&&!(sw!=null&&k>=+sw)){sp.style.setProperty('--px',p.style.getPropertyValue('--x'));sp.style.setProperty('--py',p.style.getPropertyValue('--y'));sp.classList.add('on')}else sp.classList.remove('on')}})}
+
+/* QR: כל תיבה עם כתובת משלה (data-url) */
+(function(){var boxes=$$('.qr');function fb(){boxes.forEach(function(b){b.innerHTML='<span class="fb" dir="ltr"></span>';b.firstChild.textContent=b.dataset.url.replace('https://','')})}
+ var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+ sc.onload=function(){try{boxes.forEach(function(b){b.innerHTML='';new QRCode(b,{text:b.dataset.url,width:340,height:340,colorDark:'#1f2a37',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}catch(e){fb()}};
+ sc.onerror=fb;document.head.appendChild(sc)})();
+
+/* שעון "עכשיו אתם": מתחיל כשהשקף מוצג, לחיצה על השעון = עצירה/המשך */
+var TM={iv:0,left:0,tot:0,el:null,pause:false};
+function tmDraw(){var m=Math.floor(TM.left/60),s=TM.left%60;$('b',TM.el).textContent=m+':'+('0'+s).slice(-2);
+ TM.el.style.setProperty('--p',(TM.tot?TM.left/TM.tot:0).toFixed(4));TM.el.classList.toggle('end',TM.left<=0);
+ if(TM.left<=0)$('span',TM.el).textContent='סיימתם?'}
+function tmOff(){clearInterval(TM.iv);TM.iv=0}
+function tmOn(s){var el=$('.timer',s);if(!el)return;TM.el=el;TM.tot=TM.left=(+s.dataset.min||5)*60;TM.pause=false;el.classList.remove('paused');
+ el.dataset.lab=el.dataset.lab||$('span',el).textContent;$('span',el).textContent=el.dataset.lab;tmDraw();
+ TM.iv=setInterval(function(){if(TM.pause||TM.left<=0)return;TM.left--;tmDraw()},1000)}
+document.addEventListener('click',function(e){var el=e.target.closest('.timer');if(!el||el!==TM.el)return;TM.pause=!TM.pause;el.classList.toggle('paused',TM.pause)});
+
+/* ניווט */
+var orbs=[$('#o1'),$('#o2')];
+function show(i,opt){opt=opt||{};cur=Math.max(0,Math.min(N-1,i));var s=slides[cur];
+ slides.forEach(function(x){x.classList.remove('on')});void s.offsetWidth;s.classList.add('on');
+ var ns=+s.dataset.steps||0;step=ns?(opt.last?ns-1:0):0;if(ns)applyStep(s,step);
+ var sec=+s.dataset.sec||0;setRoute(sec);stage.classList.toggle('noroute',s.classList.contains('cover'));
+ orbs[0].style.transform='translate('+(-cur*37%300)+'px,'+(cur*53%260)+'px)';orbs[1].style.transform='translate('+(cur*61%340)+'px,'+(-cur*29%240)+'px)';
+ $('#num').textContent=(cur+1)+' / '+N;
+ tmOff();if(s.classList.contains('doit'))tmOn(s);
+ try{history.replaceState(null,'',location.pathname+location.search+'#'+(cur+1))}catch(e){}}
+function next(){var s=slides[cur],ns=+s.dataset.steps||0;if(ns&&step<ns-1){step++;applyStep(s,step);return}if(cur<N-1){dir=1;show(cur+1)}}
+function prev(){var s=slides[cur],ns=+s.dataset.steps||0;if(ns&&step>0){step--;applyStep(s,step);return}if(cur>0){dir=-1;show(cur-1,{last:true})}}
+function full(){if(!document.fullscreenElement){(document.documentElement.requestFullscreen||function(){}).call(document.documentElement)}else document.exitFullscreen()}
+$('#bNext').onclick=next;$('#bPrev').onclick=prev;$('#bFull').onclick=full;
+document.addEventListener('keydown',function(e){if(e.altKey||e.ctrlKey||e.metaKey)return;
+ switch(e.key){case 'ArrowLeft':case 'PageDown':case ' ':case 'Enter':e.preventDefault();next();break;
+  case 'ArrowRight':case 'PageUp':case 'Backspace':e.preventDefault();prev();break;
+  case 'Home':show(0);break;case 'End':show(N-1);break;
+  case 'f':case 'F':case 'כ':full();break}});
+stage.addEventListener('click',function(e){if(e.target.closest('a,button,.qrbox,.timer'))return;next()});
+var tx=0,ty=0;stage.addEventListener('touchstart',function(e){tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+stage.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){dx>0?next():prev()}});
+var hideT;addEventListener('mousemove',function(){$('#ctl').classList.add('show');clearTimeout(hideT);hideT=setTimeout(function(){$('#ctl').classList.remove('show')},1800)});
+var start=parseInt((location.hash||'').slice(1),10);
+function ready(){fit();show(isNaN(start)?0:start-1)}
+if(document.fonts&&document.fonts.ready){Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,2500)})]).then(ready)}else ready();
+window.__show=function(i){show(i)};window.__step=function(k){step=k;applyStep(slides[cur],k)};window.__N=N;
+})();
+</script>
+</body>
+</html>
